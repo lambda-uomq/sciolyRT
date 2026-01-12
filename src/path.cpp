@@ -33,6 +33,7 @@ void interpolatePath(PathVector &path, const Position &start,
   }
 }
 
+
 void generatePath(PathVector &path, std::vector<PathSegment> &result) {
   std::optional<Position> prev;
   PathVector currentPath;
@@ -46,19 +47,20 @@ void generatePath(PathVector &path, std::vector<PathSegment> &result) {
 
     // if last part, set speed 0
     currentPath.push_back(
-        Position{end.x, end.y, (i + 1 == path.size() - 1) ? 0 : SPEED});
+        Position{end.x, end.y, (i + 1 == path.size() - 1) ? 0 : (double)SPEED});
 
-    // check if 180deg turn
+    // // check if 180deg turn
     if (i < path.size() - 2 && path.at(i + 2).equals(start)) {
       currentPath.pop_back();
-      currentPath.push_back({end.x, end.y, 0});
+      // currentPath.push_back({end.x, end.y, 0});
+      currentPath.push_back({end.x, end.y, 0}); 
 
       result.push_back({
           0, // field not used atm
           currentPath,
       });
-      result.push_back({0, start.angle(end)});
-
+      // result.push_back({0, start.angle(end)});
+      result.push_back({0, end.angle(path.at(i + 2))});
       currentPath = std::vector<Position>();
     }
 

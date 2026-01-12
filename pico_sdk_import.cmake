@@ -4,7 +4,7 @@
 # It should be include()ed prior to project()
 
 if (DEFINED ENV{PICO_SDK_PATH} AND (NOT PICO_SDK_PATH))
-    set(PICO_SDK_PATH "/home/zmundi/pico-sdk")
+    set(PICO_SDK_PATH "/home/lambda/pico-sdk")
     message("Using PICO_SDK_PATH from environment ('${PICO_SDK_PATH}')")
 endif ()
 

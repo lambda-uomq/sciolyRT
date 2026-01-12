@@ -19,7 +19,7 @@ L298N driveLeft(7, 8, 9);
 
 bool robotStarted = true;
 
-const float FINISH_OFFSET = 16.f / 50;
+const float FINISH_OFFSET = 28.f / 50;
 // const float FINISH_OFFSET = 0;
 
 
@@ -27,18 +27,23 @@ const float FINISH_OFFSET = 16.f / 50;
  * UNTESTED EDGE CASES - try not to cross, diagononals, b to b 180's
  */
 // PathVector points = PathVector{{2,0,0},{1, 0, 0}, {0,0,0}, {1,0,0}, {4,0,0}, {4, 1, 0}, {4, 2, 0}, {2,2,0}, {2, 1, 0}, {1,1,0}, {1, 3,0}, {2, 3,0},{1, 3, 0}, {0,3,0}, {0, 1-FINISH_OFFSET,0}};
-PathVector points = PathVector{{1,0,0}, {3, 0,0}, {3, 1, 0}, {4,1,0}, {4,0,0}, {4,1,0}, {3,1,0}, {3, 3, 0}, {4,3,0}, {3,3,0}, {3,0,0}, {0,0,0}, {0,3-FINISH_OFFSET,0}};
+PathVector points = PathVector
+// {{1,0,0}, {3, 0,0}, {3, 1, 0}, {4,1,0}, {4,0,0}, {4,1,0}, {3,1,0}, {3, 3, 0}, {4,3,0}, {3,3,0}, {3,0,0}, {0,0,0}, {0,3-FINISH_OFFSET,0}};
+// {{1,0,0}, {3,0,0}, {3,2,0}, {3,0,0}, {0,0,0}, {0,1,0}};
 
 
 
 
-    // PathVector{{0, 2, 0}, {0, 0, 0}, {0, 0, 0}, {0, 1, 0},
-    //            {1, 1, 0}, {0, 1, 0}, {0, 2, 0}, {1, 2, 0},
-    //            {1, 3, 0}, {3, 3, 0}, {3, 2, 0}, {2 + FINISH_OFFSET, 2, 0}};
+
+
+
+{{3,0,0}, {3,1,0},  {1,1,0}, {1,0,0}, {2,0,0}, {1,0,0}, {0,0,0}, {0,2,0}, {1,2,0}, {1,3,0}, {3-FINISH_OFFSET,3,0}};
+
+
 
 // 0 | 1 | 2 | 3 | 4
-#define START_QUAD 1
-#define TARGET_SECONDS 64
+#define START_QUAD 3
+#define TARGET_SECONDS 61
 
 // declared in button.cpp
 int waitForMainButton(uint button_pin, uint led_pin);
@@ -148,6 +153,7 @@ int main() {
       float targetHeading = std::get<float>(segment.data);
       printf("turning to %d\n", targetHeading);
       chassis::turnTo(targetHeading);
+      sleep_ms(1500);
     } else {
        if (i + 1 < result.size() && std::holds_alternative<float>(result[i + 1].data)) {
         float targetHeading = std::get<float>(result[i + 1].data); // next turn
@@ -181,7 +187,7 @@ const float bigTurnThreshold = 120.0 * M_PI / 180.0; // 120 deg
 
       printf("Following path at idx=%d, with len=%d, remaining distance: %f\n",
              i, std::get<PathVector>(segment.data).size(), remainingDistance);
-      chassis::follow(std::get<PathVector>(segment.data), 10, endTime, remainingDistance);
+      chassis::follow(std::get<PathVector>(segment.data), 15, endTime, remainingDistance);
       // chassis::follow(std::get<PathVector>(segment.data), 2, endTime, remainingDistance); // changed lookahead from 10cm to 2cms
     }
   }

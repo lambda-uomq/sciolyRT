@@ -5,13 +5,13 @@
 #include "utils.h"
 #include <algorithm>
 
-PIDController angularPID(1.5, 0, 5);
+PIDController angularPID(5, 0, 5);
 // PIDController angularPID(2.5, 0, 10);
 
 // ExitCondition angularLargeExit(4, 300); WORKING 
 // ExitCondition angularSmallExit(1, 100);
-ExitCondition angularLargeExit(4, 100); // DON NOT TRUST TS
-ExitCondition angularSmallExit(2, 100);
+ExitCondition angularLargeExit(4, 300); // DON NOT TRUST TS
+ExitCondition angularSmallExit(1, 100);
 
 
 
@@ -19,7 +19,8 @@ ExitCondition angularSmallExit(2, 100);
  * @brief Turns to a given angle
  */
 void chassis::turnTo(float degrees) {
-  degrees = utils::angleSquish(degrees - 90, false);
+  // degrees = utils::angleSquish(degrees - 90, false);
+  degrees = utils::angleSquish(degrees-180, false);
 
   // reset angular controllers/exit conditions
   angularPID.reset();

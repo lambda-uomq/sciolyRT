@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.13)
 
 set (PICO_SDK_FETCH_FROM_GIT off)
 # include(pico_sdk_import.cmake)
-set(PICO_SDK_PATH "/home/zmundi/pico-sdk")
+set(PICO_SDK_PATH "/home/lambda/pico-sdk")
 include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
 # define project

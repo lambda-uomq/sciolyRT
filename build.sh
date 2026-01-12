@@ -11,7 +11,7 @@ make -j$NUM_CPUS
 
 case "$1" in
     "upload")
-        cp main.uf2 /run/media/zmundi/RPI-RP2/
+        cp main.uf2 /run/media/lambda/RPI-RP2/
         ;;
     "test")
         # Run the current stuff
