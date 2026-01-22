@@ -10,17 +10,16 @@ PIDController::PIDController(double kP, double kI, double kD, bool debug)
 
 double PIDController::update(double error) {
   _integral += error;
-  // _integral = 0;
   double derivative = error - _previousError;
 
   double kPOutput = _kP * error;
   double kIOutput = _kI * _integral;
   double kDOutput = _kD * derivative;
 
-  if (debug){
+  if (debug)
     printf("err: %f, kP: %f, kI: %f, kD: %f\n", error, kPOutput, kIOutput,
            kDOutput);
-  }
+
   double output = kPOutput + kIOutput + kDOutput;
 
   _previousError = error;

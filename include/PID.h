@@ -12,5 +12,4 @@ class PIDController {
   double _kP, _kI, _kD;
   double _previousError = 0;
   double _integral = 0;
-  double _integralLimit = 60;
 };

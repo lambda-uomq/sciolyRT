@@ -1,7 +1,6 @@
 #include "hardware/gpio.h"
 #include "imu.h"
 #include "pico/types.h"
-#include "config.h"
 
 #define DEBOUNCE_DELAY_MS 75       // Debounce delay in milliseconds
 #define MULTI_CLICK_TIMEOUT_MS 500 // Timeout to detect multiple clicks
@@ -83,7 +82,6 @@ int waitForMainButton(uint button_pin, uint led_pin) {
     // Check if we should exit based on timeout
     if (clicks > 0 && to_ms_since_boot(get_absolute_time()) - lastPressTime >
                           MULTI_CLICK_TIMEOUT_MS) {
-      robotStarted = true;
       break; // Exit the loop and return the number of clicks
     }
 

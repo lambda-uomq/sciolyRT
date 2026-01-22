@@ -29,5 +29,6 @@ float MotorController::update(float actual) {
   previousError = error;
 
   // combine FF and PID
-  return output + expected;
+  // return output + expected;
+  return output;
 }

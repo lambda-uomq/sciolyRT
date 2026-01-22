@@ -12,47 +12,38 @@
 #include "pico/stdio.h"
 #include "pico/time.h"
 #include "quadrature_encoder.pio.h"
-#include "utils.h"
 
 L298N driveRight(6, 5, 4);
 L298N driveLeft(7, 8, 9);
 
-bool robotStarted = true;
-
-const float FINISH_OFFSET = 28.f / 50;
+const float FINISH_OFFSET = 14.f / 50;
 // const float FINISH_OFFSET = 0;
-
-
 /**
- * UNTESTED EDGE CASES - try not to cross, diagononals, b to b 180's
+ * UNTESTED EDGE CASES (keep in mind!)
+ * - back to back 180deg turns (tho who is doing this?)
+ * - paths that cross with themselves (pure pursuit might skip ahead)
+ * - diagonal paths
  */
-// PathVector points = PathVector{{2,0,0},{1, 0, 0}, {0,0,0}, {1,0,0}, {4,0,0}, {4, 1, 0}, {4, 2, 0}, {2,2,0}, {2, 1, 0}, {1,1,0}, {1, 3,0}, {2, 3,0},{1, 3, 0}, {0,3,0}, {0, 1-FINISH_OFFSET,0}};
-PathVector points = PathVector
-// {{1,0,0}, {3, 0,0}, {3, 1, 0}, {4,1,0}, {4,0,0}, {4,1,0}, {3,1,0}, {3, 3, 0}, {4,3,0}, {3,3,0}, {3,0,0}, {0,0,0}, {0,3-FINISH_OFFSET,0}};
-// {{1,0,0}, {3,0,0}, {3,2,0}, {3,0,0}, {0,0,0}, {0,1,0}};
-
-
-
-
-
-
-
-{{3,0,0}, {3,1,0},  {1,1,0}, {1,0,0}, {2,0,0}, {1,0,0}, {0,0,0}, {0,2,0}, {1,2,0}, {1,3,0}, {3-FINISH_OFFSET,3,0}};
-
-
-
-// 0 | 1 | 2 | 3 | 4
-#define START_QUAD 3
-#define TARGET_SECONDS 61
+PathVector points =
+    PathVector{ {0, 0, 0}, {0, 1, 0}, {2,1,0}, {2,2,0}, 
+                {1,2,0}, {1,4,0}, {0,4,0}, {0,3,0}, {0,4,0}, {1,4,0}, {1,2,0},
+                {2,2,0}, {2,1,0}, {3,1,0}, {3,2-0.5*FINISH_OFFSET,0}, {3,1,0},
+                {3,0,0}, {3-FINISH_OFFSET,0,0}, {2+0.5*FINISH_OFFSET,0,0},
+                {3-FINISH_OFFSET,0,0}
+               
+               };
+  
+// 0 | 1 | 2 | 3
+#define START_QUAD 0
+#define TARGET_SECONDS 62
 
 // declared in button.cpp
 int waitForMainButton(uint button_pin, uint led_pin);
 
 int main() {
-  printf("HELLOOOO!!");
   // picotool configuration
   bi_decl(bi_program_description(
-      "Science Olympiad Robot Tour - uomq.dev"));
+      "Science Olympiad Robot Tour - derock@derock.dev"));
 
   stdio_init_all();
 
@@ -67,38 +58,41 @@ int main() {
   gpio_set_dir(BEEPER_PIN, GPIO_OUT);
   gpio_set_dir(LIGHT_PIN, GPIO_OUT);
 
-  // PIOs
+  // initialize PIOs
   pio_add_program(pio0, &quadrature_encoder_program);
   quadrature_encoder_program_init(pio0, 0, LEFT_WHEEL_ENCODER, 0);
 
   pio_add_program(pio1, &quadrature_encoder_program);
   quadrature_encoder_program_init(pio1, 0, RIGHT_WHEEL_ENCODER, 0);
 
-  gpio_put(LIGHT_PIN, 1);
+  // beep once gpio_put(BEEPER_PIN, 1);
   sleep_ms(50);
-  gpio_put(LIGHT_PIN, 0);
+  gpio_put(BEEPER_PIN, 0);
 
   // setup BNO
   // hard reset
   while (!imu->begin_I2C(BNO08x_I2CADDR_DEFAULT, i2c0, 16, 17)) {
     sleep_ms(100);
-    printf("you stupid\n");
-    
   };
 
   // initialize odometry tracking and set initial position
   chassis::initializeOdometry();
 
-  const Position START_POSITION = {50 * START_QUAD + 25, -17, 0};
+  const Position START_POSITION = {50 * START_QUAD + 25, -14, 0};
   chassis::setPose(START_POSITION);
   printf("[info] Odometry initializing at (%f, %f, %f)\n", START_POSITION.x,
          START_POSITION.y, START_POSITION.theta);
 
   multicore_launch_core1(chassis::odometryTask);
 
-  // pathmaking
+  // beep once
+  gpio_put(BEEPER_PIN, 1);
+  sleep_ms(200);
+  gpio_put(BEEPER_PIN, 0);
 
-  // convert from 5x5 to 250x250
+  // gen points
+
+  // convert to centimeter
   printf("[info] running pathgen...\n");
   toAbsoluteCoordinates(points);
 
@@ -130,7 +124,7 @@ int main() {
     }
   }
 
-  // wait for start before moving
+  // led and wait for start
   int clicks = waitForMainButton(START_BUTTON_PIN, LIGHT_PIN);
   printf("[info] button clicked %d times\n", clicks);
 
@@ -153,22 +147,7 @@ int main() {
       float targetHeading = std::get<float>(segment.data);
       printf("turning to %d\n", targetHeading);
       chassis::turnTo(targetHeading);
-      sleep_ms(1500);
     } else {
-       if (i + 1 < result.size() && std::holds_alternative<float>(result[i + 1].data)) {
-        float targetHeading = std::get<float>(result[i + 1].data); // next turn
-        float currentHeading = chassis::getPosition(true).theta;   // in radians
-
-        float error = utils::angleError(currentHeading, targetHeading); // signed: +CCW, -CW
-const float bigTurnThreshold = 120.0 * M_PI / 180.0; // 120 deg
-
-// if (fabs(error) > bigTurnThreshold) {
-//     printf("Detected big turn (%.2f deg), turning in place first\n", error * 180.0 / M_PI);
-//     // Pass degrees and the sign is handled by turnTo
-//     chassis::turnTo(targetHeading * 180.0 / M_PI);
-// }
-
-    }
       // calculate remaining distance
       float remainingDistance = 0;
 
@@ -187,8 +166,8 @@ const float bigTurnThreshold = 120.0 * M_PI / 180.0; // 120 deg
 
       printf("Following path at idx=%d, with len=%d, remaining distance: %f\n",
              i, std::get<PathVector>(segment.data).size(), remainingDistance);
-      chassis::follow(std::get<PathVector>(segment.data), 15, endTime, remainingDistance);
-      // chassis::follow(std::get<PathVector>(segment.data), 2, endTime, remainingDistance); // changed lookahead from 10cm to 2cms
+      chassis::follow(std::get<PathVector>(segment.data), 30, endTime, //was 10
+                      remainingDistance);
     }
   }
 

@@ -41,23 +41,9 @@ int findClosest(Position pose, std::vector<Position> &path, int prevIdx) {
       closestPoint = i;
     }
   }
+
   return closestPoint;
 }
-
-// int findClosest(Position pose, std::vector<Position> &path, int prevIdx) {
-//   int closestPoint = prevIdx;
-//   float closestDist = 1000000;
-
-//   for (int i = prevIdx; i < path.size(); i++) {
-//     float dist = pose.distance(path[i]);
-//     if (dist < closestDist) {
-//       closestDist = dist;
-//       closestPoint = i;
-//     }
-//   }
-
-//   return closestPoint;
-// }
 
 /**
  * @brief Function that finds the intersection point between a circle and a line
@@ -236,8 +222,8 @@ void chassis::follow(std::vector<Position> &pathPoints, float lookahead,
     targetVel = utils::slew(targetVel, prevVel, 4);
 
     // prevent stalling
-    if (targetVel < 10)
-      targetVel = 10;
+    if (targetVel < 20)
+      targetVel = 20;
 
     prevVel = targetVel;
 

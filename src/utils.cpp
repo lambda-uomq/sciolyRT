@@ -9,6 +9,16 @@
 double utils::angleError(double angle1, double angle2, bool radians) {
   return std::remainder(angle1 - angle2, radians ? 2 * M_PI : 360);
 }
+// double utils::angleError(double current, double target, bool radians) {
+//   double range = radians ? 2 * M_PI : 360.0;
+//   double half  = radians ? M_PI : 180.0;
+
+//   double error = current - target;
+//   while (error >  half) error -= range;
+//   while (error < -half) error += range;
+//   return error;
+// }
+
 
 /**
  * Returns the angle in the range [0, 2PI]

@@ -13,23 +13,11 @@
 #include <cmath>
 #include <cstdio>
 
-MotorController chassis::driveLeftController = //kp, ki, kd
-  MotorController(2, 0, 1.25, 8, 0, 0); //WORKS WORKS WORKS KINDA BUT NOT RLY
-   //MotorController(2, 0, 0.2, 8, 0, 0); // works, hits walls
-  //  MotorController(1, 0, 1.8, 9, 0, 0); // ts works
-
-    // MotorController(1, 0, 0.6, 0, 0, 0); // ts testing
-    // MotorController(1.2, 0.01, 1.0, 9, 1.7, 0.002); //gpt
-
-
-
+MotorController chassis::driveLeftController =
+    MotorController(1.8, 0, 1.25, 8, 1.7, 0);
 
 MotorController chassis::driveRightController =
-  MotorController(2, 0, 1.25, 8, 0, 0); //WORKS WORKS WORKS KINDA BUT NOT RLY
-   //MotorController(2, 0, 0.2, 8, 0, 0); // // works, hits walls
-  //  MotorController(1, 0, 1.8, 9, 0, 0); // ts works just use .8 on kp if it dies
-    // MotorController(1, 0, 0.6, 0, 0, 0); // ts testing
-    // MotorController(1.2, 0.01, 1.0, 9, 1.7, 0.002); //gpt
+    MotorController(1.8, 0, 1.25, 8, 1.7, 0);
 
 mutex_t *odometryLock = new mutex_t();
 
@@ -50,25 +38,16 @@ LRT *chassis::velocity = new LRT({0, 0, 0});
  *
  * @param position - raw position
  */
-// inline static double readSensorData(pio_hw_t *pio) {
-//   // count time by 14-counts-per-revolution and the approximate 20.4:1 gear
-//   // ratio (for extra credit, the exact ratio is 244904:12000 or 30613:1500).
-//   int rawCount = quadrature_encoder_get_count(pio, 0);
-
-//   // printf("[debug] [raw] encoder counts: %d\n", rawCount);
-
-//   // return (float)rawCount / 14 / (244984.0f / 12000) * 6.5f * M_PI;
-
-//   return (float)rawCount / 1060.5 * 6.5f * M_PI;
-// }
 inline static double readSensorData(pio_hw_t *pio) {
-    const double COUNTS_PER_WHEEL_REV = 2248.86;   // measured, already quadrature-corrected
-    const double WHEEL_DIAMETER_IN = 7.3025;          // inches
-    const double WHEEL_CIRCUMFERENCE = WHEEL_DIAMETER_IN * M_PI;
+  // count time by 14-counts-per-revolution and the approximate 20.4:1 gear
+  // ratio (for extra credit, the exact ratio is 244904:12000 or 30613:1500).
+  int rawCount = quadrature_encoder_get_count(pio, 0);
 
-    int rawCount = quadrature_encoder_get_count(pio, 0);
+  // printf("[debug] [raw] encoder counts: %d\n", rawCount);
 
-    return (double)rawCount / COUNTS_PER_WHEEL_REV * WHEEL_CIRCUMFERENCE;
+  // return (float)rawCount / 14 / (244984.0f / 12000) * 6.5f * M_PI;
+
+  return (float)rawCount / 2248.86 * 7.3025f * M_PI;
 }
 
 void chassis::doOdometryTick() {
@@ -84,7 +63,7 @@ void chassis::doOdometryTick() {
 
   // 2. Calculate delta values
   double dL = left - prevSensors.left;
-  double dR = right - prevSensors.right;
+  double dR = (right - prevSensors.right);
 
   // 3. Update the previous values
   prevSensors.left = left;
@@ -93,8 +72,6 @@ void chassis::doOdometryTick() {
   // Calculate motor velocities
   velocity->left = dL / 0.01f;
   velocity->right = dR / 0.01f;
-  // velocity->left = dL;
-  // velocity->right = dR;
 
   // 5. Calculate new orientation
   double newTheta = getHeading() * M_PI / 180.0f;
@@ -119,21 +96,17 @@ void chassis::doOdometryTick() {
 
 void chassis::odometryTask() {
   int i = 0;
-  // left = 0;
-  // right = 0;
+
   while (true) {
     doOdometryTick();
-      // printf("[debug] velocity: %f, %f", left, right);
-
-    if (robotStarted) {
 
     float leftSpeed =
         chassis::driveLeftController.update(chassis::velocity->left);
     float rightSpeed =
         chassis::driveRightController.update(chassis::velocity->right);
+
     chassis::move(leftSpeed, rightSpeed);
 
-    }
     if (++i == 10) {
       i = 0;
       auto pos = chassis::getPosition(true);
@@ -167,7 +140,6 @@ void chassis::initializeOdometry() {
     getHeading();
     sleep_ms(10);
   }
-
 
   resetValues.theta = getHeading() * M_PI / 180;
   printf("[debug] reset theta: %f\n", resetValues.theta);
@@ -214,4 +186,3 @@ void chassis::move(int left, int right) {
   driveLeft.spin(leftFwd, leftSpeed > 100 ? 100 : leftSpeed);
   driveRight.spin(rightFwd, rightSpeed > 100 ? 100 : rightSpeed);
 }
-
